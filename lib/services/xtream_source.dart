@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../config.dart';
@@ -74,7 +75,7 @@ class XtreamSource implements ContentSource {
     final body = utf8.decode(res.bodyBytes, allowMalformed: true).trim();
     if (body.isEmpty) return null;
     try {
-      return jsonDecode(body);
+      return body.length > 150000 ? await compute(_decode, body) : jsonDecode(body);
     } catch (_) {
       throw SourceException('رد غير متوقع من الخادم، تأكد من رابط السيرفر');
     }
@@ -283,3 +284,5 @@ class XtreamSource implements ContentSource {
   @override
   void clearCache() => _cache.clear();
 }
+
+dynamic _decode(String body) => jsonDecode(body);

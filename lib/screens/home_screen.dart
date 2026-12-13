@@ -72,7 +72,7 @@ class _HomeScreenState extends State<HomeScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(kAppName, style: TextStyle(fontWeight: FontWeight.bold)),
-                Text(s.active?.name ?? '',
+                Text('$kStoreName  •  ${s.active?.name ?? ''}',
                     style: const TextStyle(fontSize: 12, color: Colors.white54),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis),

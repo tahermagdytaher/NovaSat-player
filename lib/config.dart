@@ -4,6 +4,7 @@ const String kAppName = 'NovaSat TV';
 const String kAppVersion = '1.0.0';
 
 const String kStoreName = 'نوفا سات العريش';
+const String kDeveloperName = 'د. طاهر مجدي';
 const String kStoreAddress = 'العريش – ميدان الساعة – داخل الممر';
 
 /// رقم واتساب بالصيغة الدولية بدون + (مصر = 20)

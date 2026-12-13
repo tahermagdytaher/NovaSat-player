@@ -108,6 +108,9 @@ class SettingsScreen extends StatelessWidget {
                 Text(kStoreName, style: title),
                 const SizedBox(height: 4),
                 const Text(kStoreAddress, style: TextStyle(color: Colors.white60)),
+                const SizedBox(height: 4),
+                const Text('تطوير وبرمجة: $kDeveloperName',
+                    style: TextStyle(color: Colors.white60)),
                 const SizedBox(height: 12),
                 FilledButton.tonalIcon(
                   onPressed: () => launchUrl(
@@ -123,7 +126,8 @@ class SettingsScreen extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         const Center(
-          child: Text('$kAppName  v$kAppVersion', style: TextStyle(color: Colors.white38)),
+          child: Text('$kAppName  v$kAppVersion\n© جميع الحقوق محفوظة لـ $kStoreName',
+              textAlign: TextAlign.center, style: TextStyle(color: Colors.white38, height: 1.6)),
         ),
       ],
     );

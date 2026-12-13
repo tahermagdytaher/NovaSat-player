@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../config.dart';
 import '../models.dart';
 import '../screens/movie_details_screen.dart';
 import '../screens/player_screen.dart';
@@ -57,6 +58,54 @@ class Poster extends StatelessWidget {
       fadeInDuration: const Duration(milliseconds: 150),
       placeholder: (_, __) => ph,
       errorWidget: (_, __, ___) => ph,
+    );
+  }
+}
+
+/// أيقونة القسم: تجرب الصور المرشحة واحدة ورا التانية لو فيه صورة بايظة
+class CategoryLogo extends StatelessWidget {
+  const CategoryLogo({
+    super.key,
+    required this.icons,
+    this.size = 40,
+    this.fallback = Icons.folder_outlined,
+    this.cover = false,
+  });
+
+  final List<String> icons;
+  final double size;
+  final IconData fallback;
+
+  /// true للبوسترات (أفلام/مسلسلات)، false للوجوهات القنوات
+  final bool cover;
+
+  Widget _img(int i, Widget ph) {
+    if (i >= icons.length) return ph;
+    return CachedNetworkImage(
+      imageUrl: icons[i],
+      fit: cover ? BoxFit.cover : BoxFit.contain,
+      width: double.infinity,
+      height: double.infinity,
+      memCacheWidth: 220,
+      fadeInDuration: const Duration(milliseconds: 150),
+      placeholder: (_, __) => ph,
+      errorWidget: (_, __, ___) => _img(i + 1, ph),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ph = Center(child: Icon(fallback, size: size * 0.5, color: Colors.white38));
+    return Container(
+      width: size,
+      height: size,
+      clipBehavior: Clip.antiAlias,
+      padding: (cover || icons.isEmpty) ? EdgeInsets.zero : EdgeInsets.all(size * 0.1),
+      decoration: BoxDecoration(
+        color: const Color(0xFF1C2842),
+        borderRadius: BorderRadius.circular(size * 0.24),
+      ),
+      child: _img(0, ph),
     );
   }
 }
@@ -150,4 +199,21 @@ Future<void> toggleFavorite(BuildContext context, MediaItem item) async {
       content: Text(was ? 'تمت الإزالة من المفضلة' : 'تمت الإضافة إلى المفضلة'),
       duration: const Duration(seconds: 1),
     ));
+}
+
+/// سطر الملكية: نوفا سات العريش • تطوير د. طاهر مجدي
+class BrandLine extends StatelessWidget {
+  const BrandLine({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(kStoreName,
+              style: TextStyle(color: Color(0xFFFF9E26), fontWeight: FontWeight.w600)),
+          SizedBox(height: 2),
+          Text('تطوير وبرمجة: $kDeveloperName',
+              style: TextStyle(color: Colors.white54, fontSize: 12.5)),
+        ],
+      );
 }

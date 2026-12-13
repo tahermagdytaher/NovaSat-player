@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'config.dart';
 import 'screens/add_playlist_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/splash_screen.dart';
 import 'state/app_state.dart';
 
 Future<void> main() async {
@@ -43,7 +44,7 @@ class NovaApp extends StatelessWidget {
         ...WidgetsApp.defaultShortcuts,
         const SingleActivator(LogicalKeyboardKey.select): const ActivateIntent(),
       },
-      home: const Gate(),
+      home: const SplashScreen(next: Gate()),
     );
   }
 }

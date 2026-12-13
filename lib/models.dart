@@ -85,6 +85,12 @@ class MediaCategory {
   final String name;
 }
 
+/// عدد العناصر وصور مرشحة كأيقونة للقسم
+class CategoryMeta {
+  int count = 0;
+  final List<String> icons = [];
+}
+
 class MediaItem {
   const MediaItem({
     required this.id,

@@ -172,6 +172,12 @@ class _AddPlaylistScreenState extends State<AddPlaylistScreen> {
           child: ListView(
             padding: const EdgeInsets.all(20),
             children: [
+              if (!widget.canPop) ...[
+                Center(child: Image.asset('assets/icon.png', width: 72, height: 72)),
+                const SizedBox(height: 8),
+                const Center(child: BrandLine()),
+                const SizedBox(height: 20),
+              ],
               for (final w in children) Padding(padding: const EdgeInsets.only(bottom: 14), child: w),
             ],
           ),

@@ -10,5 +10,9 @@ const String kStoreAddress = 'العريش – ميدان الساعة – دا�
 /// رقم واتساب بالصيغة الدولية بدون + (مصر = 20)
 const String kStoreWhatsApp = '201558006577';
 
+/// ربط نظام التفعيل (Supabase) — سيبهم فاضيين لإخفاء تبويب التفعيل
+const String kSupabaseUrl = '';
+const String kSupabaseAnonKey = '';
+
 /// كثير من سيرفرات IPTV تقبل هذا الـ User-Agent
 const String kUserAgent = 'VLC/3.0.20 LibVLC/3.0.20';

@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models.dart';
+import '../services/activation_service.dart';
 import '../services/content_source.dart';
 
 class AppState extends ChangeNotifier {
@@ -15,6 +17,12 @@ class AppState extends ChangeNotifier {
 
   /// يزيد عند تغيير الاشتراك أو تحديث المحتوى لإعادة بناء الشاشات
   int generation = 0;
+
+  /// معرّف ثابت للجهاز (لحساب عدد الأجهزة في التفعيل)
+  String deviceId = '';
+
+  /// لو مش null: الاشتراك موقوف/منتهي والتطبيق مقفول بالرسالة دي
+  String? lockMessage;
 
   final Map<String, MediaItem> _favs = {};
   final Map<String, HistoryEntry> _history = {};
@@ -35,7 +43,40 @@ class AppState extends ChangeNotifier {
     activeId = _prefs.getString('active');
     if (active == null && playlists.isNotEmpty) activeId = playlists.first.id;
     liveFormat = _prefs.getString('liveFormat') ?? 'ts';
+    deviceId = _prefs.getString('deviceId') ?? '';
+    if (deviceId.isEmpty) {
+      final r = Random.secure();
+      deviceId = List.generate(16, (_) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+      await _prefs.setString('deviceId', deviceId);
+    }
     _loadUserData();
+  }
+
+  /// يتأكد من التفعيل مع سيرفر نوفا سات ويحدّث بيانات السيرفر لو اتغيرت
+  Future<void> revalidate() async {
+    final p = active;
+    if (p == null || !p.managed || !ActivationService.enabled) return;
+    try {
+      final r = await ActivationService.activate(phone: p.phone, code: p.code, deviceId: deviceId);
+      if (activeId != p.id) return;
+      lockMessage = null;
+      if (r.server != p.server || r.username != p.username || r.password != p.password) {
+        final i = playlists.indexWhere((e) => e.id == p.id);
+        if (i >= 0) {
+          playlists[i] = p.copyWith(server: r.server, username: r.username, password: r.password);
+          _source = null;
+          generation++;
+          await _savePlaylists();
+        }
+      }
+      notifyListeners();
+    } on ActivationDenied catch (e) {
+      if (activeId != p.id) return;
+      lockMessage = e.message;
+      notifyListeners();
+    } catch (_) {
+      // مفيش إنترنت أو السيرفر واقع: نكمل بآخر بيانات محفوظة
+    }
   }
 
   Playlist? get active {
@@ -92,6 +133,7 @@ class AppState extends ChangeNotifier {
   }
 
   void _switched() {
+    lockMessage = null;
     _source = null;
     generation++;
     _loadUserData();
@@ -111,6 +153,7 @@ class AppState extends ChangeNotifier {
     _switched();
     await _savePlaylists();
     notifyListeners();
+    revalidate();
   }
 
   Future<void> removePlaylist(String id) async {
@@ -123,6 +166,7 @@ class AppState extends ChangeNotifier {
     }
     await _savePlaylists();
     notifyListeners();
+    revalidate();
   }
 
   Future<void> setLiveFormat(String f) async {

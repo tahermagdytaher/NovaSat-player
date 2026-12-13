@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'config.dart';
 import 'screens/add_playlist_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/locked_screen.dart';
 import 'screens/splash_screen.dart';
 import 'state/app_state.dart';
 
@@ -13,6 +14,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final state = AppState();
   await state.init();
+  state.revalidate();
   runApp(ChangeNotifierProvider<AppState>.value(value: state, child: const NovaApp()));
 }
 
@@ -57,6 +59,7 @@ class Gate extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     if (s.active == null) return const AddPlaylistScreen(canPop: false);
+    if (s.lockMessage != null) return LockedScreen(message: s.lockMessage!);
     return HomeScreen(key: ValueKey('${s.activeId}_${s.generation}'));
   }
 }

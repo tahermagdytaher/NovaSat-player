@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../config.dart';
 import '../models.dart';
+import '../services/activation_service.dart';
 import '../services/content_source.dart';
 import '../state/app_state.dart';
 import '../widgets/common.dart';
@@ -22,12 +24,14 @@ class _AddPlaylistScreenState extends State<AddPlaylistScreen> {
   final _pass = TextEditingController();
   final _mName = TextEditingController();
   final _m3u = TextEditingController();
+  final _aPhone = TextEditingController();
+  final _aCode = TextEditingController();
   bool _busy = false;
   bool _obscure = true;
 
   @override
   void dispose() {
-    for (final c in [_xName, _server, _user, _pass, _mName, _m3u]) {
+    for (final c in [_xName, _server, _user, _pass, _mName, _m3u, _aPhone, _aCode]) {
       c.dispose();
     }
     super.dispose();
@@ -35,6 +39,40 @@ class _AddPlaylistScreenState extends State<AddPlaylistScreen> {
 
   void _snack(String msg) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+
+  Future<void> _activate() async {
+    FocusScope.of(context).unfocus();
+    final phone = _aPhone.text.trim();
+    final code = _aCode.text.trim();
+    if (phone.length < 10 || code.isEmpty) {
+      _snack('اكتب رقم الموبايل وكود التفعيل اللي وصلك من $kStoreName');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      final s = context.read<AppState>();
+      final r = await ActivationService.activate(phone: phone, code: code, deviceId: s.deviceId);
+      final p = Playlist(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        name: r.name.isEmpty ? 'اشتراك نوفا سات' : 'نوفا سات • ${r.name}',
+        type: PlaylistType.xtream,
+        server: r.server,
+        username: r.username,
+        password: r.password,
+        phone: phone,
+        code: code,
+      );
+      await s.addPlaylist(p);
+      if (!mounted) return;
+      if (widget.canPop) Navigator.of(context).pop();
+    } on ActivationNetworkException {
+      if (mounted) _snack('تأكد من اتصال الإنترنت وحاول مرة أخرى');
+    } catch (e) {
+      if (mounted) _snack(errText(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   Future<void> _submit(PlaylistType type) async {
     FocusScope.of(context).unfocus();
@@ -91,16 +129,19 @@ class _AddPlaylistScreenState extends State<AddPlaylistScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final act = ActivationService.enabled;
     return DefaultTabController(
-      length: 2,
+      length: act ? 3 : 2,
       child: Scaffold(
         appBar: AppBar(
           automaticallyImplyLeading: widget.canPop,
           title: Text(widget.canPop ? 'إضافة اشتراك' : 'أهلاً بك في $kAppName'),
-          bottom: const TabBar(
+          bottom: TabBar(
+            isScrollable: act,
             tabs: [
-              Tab(icon: Icon(Icons.dns_outlined), text: 'Xtream Codes'),
-              Tab(icon: Icon(Icons.link), text: 'رابط M3U'),
+              if (act) const Tab(icon: Icon(Icons.verified_user_outlined), text: 'تفعيل نوفا سات'),
+              const Tab(icon: Icon(Icons.dns_outlined), text: 'Xtream Codes'),
+              const Tab(icon: Icon(Icons.link), text: 'رابط M3U'),
             ],
           ),
         ),
@@ -108,6 +149,34 @@ class _AddPlaylistScreenState extends State<AddPlaylistScreen> {
           absorbing: _busy,
           child: TabBarView(
             children: [
+              if (act)
+                _form([
+                  const _Hint('اكتب رقم موبايلك وكود التفعيل اللي وصلك من نوفا سات'),
+                  TextField(
+                    controller: _aPhone,
+                    keyboardType: TextInputType.phone,
+                    textDirection: TextDirection.ltr,
+                    decoration: inputDeco('رقم الموبايل', hint: '01xxxxxxxxx', icon: Icons.phone_android),
+                  ),
+                  TextField(
+                    controller: _aCode,
+                    keyboardType: TextInputType.number,
+                    textDirection: TextDirection.ltr,
+                    maxLength: 12,
+                    decoration: inputDeco('كود التفعيل', icon: Icons.key_rounded),
+                  ),
+                  _submitButton(_activate),
+                  Center(
+                    child: TextButton.icon(
+                      onPressed: () => launchUrl(
+                        Uri.parse('https://wa.me/$kStoreWhatsApp'),
+                        mode: LaunchMode.externalApplication,
+                      ),
+                      icon: const Icon(Icons.chat),
+                      label: const Text('مش معاك كود؟ اشترك عبر واتساب'),
+                    ),
+                  ),
+                ]),
               _form([
                 const _Hint('اكتب بيانات الاشتراك كما وصلتك من مزود الخدمة'),
                 TextField(

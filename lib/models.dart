@@ -48,6 +48,8 @@ class Playlist {
     this.username = '',
     this.password = '',
     this.m3uUrl = '',
+    this.phone = '',
+    this.code = '',
   });
 
   final String id;
@@ -58,6 +60,24 @@ class Playlist {
   final String password;
   final String m3uUrl;
 
+  /// رقم الموبايل وكود التفعيل (للاشتراكات المفعّلة من نوفا سات)
+  final String phone;
+  final String code;
+
+  bool get managed => code.isNotEmpty;
+
+  Playlist copyWith({String? name, String? server, String? username, String? password}) => Playlist(
+        id: id,
+        name: name ?? this.name,
+        type: type,
+        server: server ?? this.server,
+        username: username ?? this.username,
+        password: password ?? this.password,
+        m3uUrl: m3uUrl,
+        phone: phone,
+        code: code,
+      );
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,
@@ -66,6 +86,8 @@ class Playlist {
         'username': username,
         'password': password,
         'm3uUrl': m3uUrl,
+        'phone': phone,
+        'code': code,
       };
 
   factory Playlist.fromJson(Map<String, dynamic> j) => Playlist(
@@ -76,6 +98,8 @@ class Playlist {
         username: (j['username'] ?? '') as String,
         password: (j['password'] ?? '') as String,
         m3uUrl: (j['m3uUrl'] ?? '') as String,
+        phone: (j['phone'] ?? '') as String,
+        code: (j['code'] ?? '') as String,
       );
 }
 

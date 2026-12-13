@@ -48,7 +48,9 @@ class SettingsScreen extends StatelessWidget {
               ),
               title: Text(p.name),
               subtitle: Text(
-                p.type == PlaylistType.xtream ? 'Xtream • ${p.username}' : 'M3U',
+                p.managed
+                    ? 'تفعيل نوفا سات • ${p.phone}'
+                    : (p.type == PlaylistType.xtream ? 'Xtream • ${p.username}' : 'M3U'),
                 textDirection: TextDirection.ltr,
                 textAlign: TextAlign.start,
               ),

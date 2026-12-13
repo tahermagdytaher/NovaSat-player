@@ -5,6 +5,9 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -36,7 +39,26 @@ jobs:
       - name: Build universal APK
         run: flutter build apk --release
 
+      - name: Rename APKs
+        run: |
+          cd build/app/outputs/flutter-apk
+          mv app-release.apk NovaSat-TV-universal.apk
+          mv app-armeabi-v7a-release.apk NovaSat-TV-receiver-tv-armv7.apk
+          mv app-arm64-v8a-release.apk NovaSat-TV-mobile-arm64.apk
+          rm -f app-x86_64-release.apk
+
       - uses: actions/upload-artifact@v4
         with:
           name: NovaSat-TV-APK
           path: build/app/outputs/flutter-apk/*.apk
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: NovaSat TV v1.0.${{ github.run_number }}
+          body: |
+            - NovaSat-TV-universal.apk : يشتغل على أي جهاز
+            - NovaSat-TV-receiver-tv-armv7.apk : للريسيفرات وشاشات Android TV (حجم أصغر)
+            - NovaSat-TV-mobile-arm64.apk : للموبايلات الحديثة
+          files: build/app/outputs/flutter-apk/*.apk

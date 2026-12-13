@@ -14,3 +14,5 @@ android/**/GeneratedPluginRegistrant.java
 android/key.properties
 *.jks
 *.keystore
+android/app/novasat-release.jks
+release_notes.md

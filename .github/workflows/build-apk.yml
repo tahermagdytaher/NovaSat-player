@@ -11,6 +11,9 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # كلمة سر مفتاح التوقيع — تتحط مرة واحدة في Settings → Secrets → Actions
+      SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 
@@ -35,6 +38,17 @@ jobs:
           sed -i -E 's/minSdk(Version)? *=? *flutter\.minSdkVersion/minSdk = 21/' "$f"
           grep -n "minSdk" "$f"
 
+      - name: Release signing (fixed key)
+        run: |
+          if [ -z "$SIGNING_PASSWORD" ]; then
+            echo "::warning::SIGNING_PASSWORD secret is not set — building with a temporary key"
+            exit 0
+          fi
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
+            -in signing/novasat-release.jks.enc -out android/app/novasat-release.jks \
+            -pass env:SIGNING_PASSWORD
+          python3 tool/setup_signing.py
+
       - name: Get packages
         run: flutter pub get
 
@@ -42,10 +56,10 @@ jobs:
         run: dart run flutter_launcher_icons
 
       - name: Build APKs (per CPU type)
-        run: flutter build apk --release --split-per-abi
+        run: flutter build apk --release --split-per-abi --build-name=1.0.${{ github.run_number }} --build-number=${{ github.run_number }}
 
       - name: Build universal APK
-        run: flutter build apk --release
+        run: flutter build apk --release --build-name=1.0.${{ github.run_number }} --build-number=${{ github.run_number }}
 
       - name: Rename APKs
         run: |
@@ -54,6 +68,22 @@ jobs:
           mv app-armeabi-v7a-release.apk NovaSat-TV-receiver-tv-armv7.apk
           mv app-arm64-v8a-release.apk NovaSat-TV-mobile-arm64.apk
           rm -f app-x86_64-release.apk
+
+      - name: Release notes + signing fingerprint
+        run: |
+          BT=$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)
+          FP=$("$ANDROID_HOME/build-tools/$BT/apksigner" verify --print-certs \
+                build/app/outputs/flutter-apk/NovaSat-TV-universal.apk | grep -m1 "SHA-256" | awk '{print $NF}')
+          if [ -n "$SIGNING_PASSWORD" ]; then KEY="مفتاح ثابت"; else KEY="مفتاح مؤقت"; fi
+          cat > release_notes.md <<EOF
+          - NovaSat-TV-receiver-tv-armv7.apk : للريسيفرات وشاشات Android TV (حجم أصغر)
+          - NovaSat-TV-mobile-arm64.apk : للموبايلات الحديثة
+          - NovaSat-TV-universal.apk : يشتغل على أي جهاز
+          - يعمل على Android 5.0 وأحدث
+
+          التوقيع: $KEY
+          SHA-256: $FP
+          EOF
 
       - uses: actions/upload-artifact@v4
         with:
@@ -65,9 +95,5 @@ jobs:
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: NovaSat TV v1.0.${{ github.run_number }}
-          body: |
-            - NovaSat-TV-universal.apk : يشتغل على أي جهاز
-            - NovaSat-TV-receiver-tv-armv7.apk : للريسيفرات وشاشات Android TV (حجم أصغر)
-            - يعمل على Android 5.0 وأحدث
-            - NovaSat-TV-mobile-arm64.apk : للموبايلات الحديثة
+          body_path: release_notes.md
           files: build/app/outputs/flutter-apk/*.apk

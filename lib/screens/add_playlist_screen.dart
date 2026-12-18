@@ -154,12 +154,15 @@ class _AddPlaylistScreenState extends State<AddPlaylistScreen> {
                   const _Hint('اكتب رقم موبايلك وكود التفعيل اللي وصلك من نوفا سات'),
                   TextField(
                     controller: _aPhone,
+                    textInputAction: TextInputAction.next,
                     keyboardType: TextInputType.phone,
                     textDirection: TextDirection.ltr,
                     decoration: inputDeco('رقم الموبايل', hint: '01xxxxxxxxx', icon: Icons.phone_android),
                   ),
                   TextField(
                     controller: _aCode,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _activate(),
                     keyboardType: TextInputType.number,
                     textDirection: TextDirection.ltr,
                     maxLength: 12,
@@ -181,10 +184,12 @@ class _AddPlaylistScreenState extends State<AddPlaylistScreen> {
                 const _Hint('اكتب بيانات الاشتراك كما وصلتك من مزود الخدمة'),
                 TextField(
                   controller: _xName,
+                  textInputAction: TextInputAction.next,
                   decoration: inputDeco('اسم الاشتراك (اختياري)', icon: Icons.label_outline),
                 ),
                 TextField(
                   controller: _server,
+                  textInputAction: TextInputAction.next,
                   keyboardType: TextInputType.url,
                   textDirection: TextDirection.ltr,
                   decoration: inputDeco('رابط السيرفر',
@@ -192,11 +197,14 @@ class _AddPlaylistScreenState extends State<AddPlaylistScreen> {
                 ),
                 TextField(
                   controller: _user,
+                  textInputAction: TextInputAction.next,
                   textDirection: TextDirection.ltr,
                   decoration: inputDeco('اسم المستخدم', icon: Icons.person_outline),
                 ),
                 TextField(
                   controller: _pass,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _submit(PlaylistType.xtream),
                   obscureText: _obscure,
                   textDirection: TextDirection.ltr,
                   decoration: inputDeco(
@@ -214,10 +222,13 @@ class _AddPlaylistScreenState extends State<AddPlaylistScreen> {
                 const _Hint('الصق رابط قائمة التشغيل (m3u / m3u8)'),
                 TextField(
                   controller: _mName,
+                  textInputAction: TextInputAction.next,
                   decoration: inputDeco('اسم القائمة (اختياري)', icon: Icons.label_outline),
                 ),
                 TextField(
                   controller: _m3u,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _submit(PlaylistType.m3u),
                   keyboardType: TextInputType.url,
                   textDirection: TextDirection.ltr,
                   maxLines: 3,

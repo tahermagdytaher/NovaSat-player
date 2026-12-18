@@ -46,6 +46,13 @@ class NovaApp extends StatelessWidget {
         ...WidgetsApp.defaultShortcuts,
         const SingleActivator(LogicalKeyboardKey.select): const ActivateIntent(),
       },
+      // ريموت التلفزيون: السهم لفوق/لتحت يتنقل بين الخانات بدل ما يتحرك جوه النص
+      builder: (context, child) => Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onKeyEvent: _dpadTextNavigation,
+        child: child ?? const SizedBox.shrink(),
+      ),
       home: const SplashScreen(next: Gate()),
     );
   }
@@ -62,4 +69,26 @@ class Gate extends StatelessWidget {
     if (s.lockMessage != null) return LockedScreen(message: s.lockMessage!);
     return HomeScreen(key: ValueKey('${s.activeId}_${s.generation}'));
   }
+}
+
+KeyEventResult _dpadTextNavigation(FocusNode node, KeyEvent e) {
+  if (e is! KeyDownEvent && e is! KeyRepeatEvent) return KeyEventResult.ignored;
+  final k = e.logicalKey;
+  if (k != LogicalKeyboardKey.arrowDown && k != LogicalKeyboardKey.arrowUp) {
+    return KeyEventResult.ignored;
+  }
+  final primary = FocusManager.instance.primaryFocus;
+  final ctx = primary?.context;
+  if (primary == null || ctx == null) return KeyEventResult.ignored;
+  if (ctx.findAncestorWidgetOfExactType<EditableText>() == null) return KeyEventResult.ignored;
+  final down = k == LogicalKeyboardKey.arrowDown;
+  final moved = primary.focusInDirection(down ? TraversalDirection.down : TraversalDirection.up);
+  if (!moved) {
+    if (down) {
+      primary.nextFocus();
+    } else {
+      primary.previousFocus();
+    }
+  }
+  return KeyEventResult.handled;
 }
